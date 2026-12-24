@@ -1,0 +1,1 @@
+package br.andre.agenda; import android.content.*;import org.json.*; public class Boot extends BroadcastReceiver {public void onReceive(Context c,Intent i){JSONArray a=MainActivity.load(c);for(int j=0;j<a.length();j++){JSONObject o=a.optJSONObject(j);if(o!=null)Reminder.schedule(c,o);}}}
