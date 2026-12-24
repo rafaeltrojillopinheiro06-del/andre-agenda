@@ -1,0 +1,9 @@
+package br.andre.agenda;
+import android.app.*;import android.content.*;import android.os.*;import org.json.*;
+public class Reminder extends BroadcastReceiver {
+ static void channel(Context c){c.getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("agenda","Compromissos",NotificationManager.IMPORTANCE_HIGH));}
+ static PendingIntent pi(Context c,JSONObject o,int i){Intent x=new Intent(c,Reminder.class).putExtra("title",o.optString("title")).putExtra("id",o.optInt("id")*3+i).putExtra("offset",i);return PendingIntent.getBroadcast(c,o.optInt("id")*3+i,x,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
+ static void cancel(Context c,JSONObject o){for(int i=0;i<3;i++)c.getSystemService(AlarmManager.class).cancel(pi(c,o,i));}
+ static void schedule(Context c,JSONObject o){long[] offsets={86400000,3600000,0};AlarmManager a=c.getSystemService(AlarmManager.class);for(int i=0;i<3;i++){long t=o.optLong("time")-offsets[i];if(t<=System.currentTimeMillis())continue;try{if(Build.VERSION.SDK_INT<31||a.canScheduleExactAlarms())a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,t,pi(c,o,i));else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,t,pi(c,o,i));}catch(Exception e){}}}
+ public void onReceive(Context c,Intent i){channel(c);String[] msg={"Amanhã","Em uma hora","Agora"};PendingIntent p=PendingIntent.getActivity(c,0,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);Notification n=new Notification.Builder(c,"agenda").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("André • "+msg[i.getIntExtra("offset",2)]).setContentText(i.getStringExtra("title")).setContentIntent(p).setAutoCancel(true).build();try{c.getSystemService(NotificationManager.class).notify(i.getIntExtra("id",0),n);}catch(SecurityException e){}}
+}
